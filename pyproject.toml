@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "robotic-hackathon"
+version = "0.1.0"
+description = "Robotic hackathon project"
+requires-python = ">=3.10"
+dependencies = [
+    "cyberwave",
+    "fastapi",
+    "uvicorn[standard]",
+    "sse-starlette",
+]
