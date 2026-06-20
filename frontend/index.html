@@ -13,16 +13,33 @@
   <div class="crt">
     <header class="topbar">
       <h1 class="logo">&#9608; RESCUE<span>GRID</span> &#9608;</h1>
+      <div class="tabs">
+        <button class="tab active" data-view="command">&#9636; COMMAND</button>
+        <button class="tab" data-view="radar">&#128241; FIELD RADAR</button>
+      </div>
       <div class="status">
-        <span class="dot"></span> LIVE FEED
+        <span class="dot"></span> <span id="feed-label">LIVE FEED</span>
+        <button id="replay" class="replay-btn hidden">⟲ REPLAY SIM</button>
       </div>
     </header>
+
+    <div id="stock-warning" class="stock-warning hidden"></div>
 
     <main class="layout">
       <section class="stage">
         <canvas id="game" width="800" height="576"></canvas>
         <div id="banner" class="banner hidden">&#9888; INCOMING EMERGENCY</div>
         <div id="loading" class="loading">BOOTING RESCUEGRID&hellip;</div>
+        <div class="legend">
+          <span><i class="sw-medic"></i> MEDIC POST</span>
+          <span><i class="sw-lz"></i> EXTRACTION / LZ</span>
+          <span><i class="sw-nofly"></i> NO-FLY (CROWD)</span>
+          <span><i class="sw-air"></i> PATROL LOOP</span>
+          <span><i class="sw-scan"></i> CV SCAN</span>
+          <span><i class="sw-drone"></i> CV DRONE</span>
+          <span><i class="sw-p1"></i> MEDIC&rarr;PATIENT</span>
+          <span><i class="sw-p2"></i> PATIENT&rarr;EXIT</span>
+        </div>
       </section>
 
       <aside class="hud">
@@ -31,6 +48,16 @@
           <ul id="alerts" class="alerts">
             <li class="empty">&mdash; no active alerts &mdash;</li>
           </ul>
+        </div>
+
+        <div class="panel">
+          <h2>&#10010; FIELD MEDICS</h2>
+          <ul id="medics" class="medics"></ul>
+        </div>
+
+        <div class="panel">
+          <h2>&#128640; DRONE FLEET</h2>
+          <ul id="drones" class="drones"></ul>
         </div>
 
         <div class="panel">
@@ -43,14 +70,62 @@
           <ul id="log" class="log"></ul>
         </div>
       </aside>
+
+      <aside class="hud rail">
+        <div class="panel">
+          <h2>&#9650; CROWD DENSITY</h2>
+          <div id="density" class="density"></div>
+        </div>
+
+        <div class="panel">
+          <h2>&#9788; FLIGHT CONDITIONS</h2>
+          <div id="weather" class="weather"></div>
+        </div>
+
+        <div class="panel grow">
+          <h2>&#9678; CV CAMERAS</h2>
+          <div id="cvcam" class="cvcam"></div>
+        </div>
+      </aside>
     </main>
+
+    <section class="mobile-view hidden">
+      <div class="phone">
+        <div class="phone-speaker"></div>
+        <div class="phone-screen">
+          <div class="m-head">
+            <span class="m-title">RESCUEGRID&nbsp;<b>FIELD</b></span>
+            <span id="m-medic" class="m-medic">STANDBY</span>
+          </div>
+          <div class="radar-bezel">
+            <div class="radar-top"></div>
+            <div class="radar-holder">
+              <canvas id="radar" width="320" height="320"></canvas>
+            </div>
+          </div>
+          <div id="m-alert" class="m-alert">&#9678; AWAITING DISPATCH</div>
+          <div class="m-info">
+            <div class="m-row"><span>TARGET</span><span id="r-target">&mdash;</span></div>
+            <div class="m-row"><span>DISTANCE</span><span id="r-dist">&mdash;</span></div>
+            <div class="m-row"><span>HEADING</span><span id="r-dir">&mdash;</span></div>
+            <div class="m-row"><span>ETA</span><span id="r-eta">&mdash;</span></div>
+          </div>
+          <div class="m-foot">▲ YOU &nbsp;·&nbsp; ● PERSON IN NEED</div>
+        </div>
+        <div class="phone-home"></div>
+      </div>
+    </section>
   </div>
 
   <script src="js/assets.js"></script>
   <script src="js/pathfinding.js"></script>
   <script src="js/map.js"></script>
+  <script src="js/venue.js"></script>
+  <script src="js/drones.js"></script>
+  <script src="js/telemetry.js"></script>
   <script src="js/emergencies.js"></script>
   <script src="js/rescue.js"></script>
+  <script src="js/radar.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

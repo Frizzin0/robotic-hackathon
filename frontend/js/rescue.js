@@ -1,7 +1,9 @@
-/* The rescue unit: a medic sprite that walks the BFS shortest path to an
- * emergency, treats it, then returns to base. One active rescue at a time. */
+/* The rescue unit: a field medic that runs the planned itinerary —
+ * nearest medic post -> patient -> nearest extraction (drone landing zone) —
+ * then returns to that post. Consumes a supply from the responding medic on
+ * treatment, which can trip the low-stock warning live. One rescue at a time. */
 
-const SPEED_TILES = 4.5;     // movement speed (tiles / second)
+const SPEED_TILES = 5.5;     // movement speed (tiles / second)
 const TREAT_MS = 1100;       // time spent treating on arrival
 const FRAME_MS = 160;        // walk animation frame duration
 
@@ -11,16 +13,20 @@ const Rescuer = {
   dir: "down",
   frame: 0,
   _frameTimer: 0,
-  state: "idle",            // idle | walking | treating | returning
+  state: "idle",            // idle | walking | treating | extracting | returning
   path: null,
   pathIndex: 0,
   target: null,             // emergency being rescued
+  plan: null,               // current itinerary
+  doctor: null,             // responding medic post
   _treatTimer: 0,
-  hooks: {},                // { onLog, onArrive, onStateChange }
+  _spawn: 0,                // spawn-ring decay (1 -> 0)
+  hooks: {},                // { onLog, onArrive, onStateChange, onInventory }
 
   init(hooks) {
     this.hooks = hooks || {};
-    this.tile = { ...World.station };
+    this.doctor = Venue.doctors[0];
+    this.tile = { x: this.doctor.x, y: this.doctor.y };
     this.px = World.centerX(this.tile.x);
     this.py = World.centerY(this.tile.y);
     this.setState("idle");
@@ -35,16 +41,25 @@ const Rescuer = {
 
   startRescue(em) {
     if (this.isBusy()) return false;
-    const path = bfsPath(this.tile, { x: em.x, y: em.y }, World.isWalkable.bind(World), World.width, World.height);
-    if (!path) {
+    const plan = Venue.planItinerary({ x: em.x, y: em.y });
+    if (!plan) {
       if (this.hooks.onLog) this.hooks.onLog(`#${em.id} UNREACHABLE — no route`);
       return false;
     }
     this.target = em;
-    this.path = path;
+    this.plan = plan;
+    this.doctor = plan.doctor;
+    // dispatch the nearest on-duty medic from their post
+    this.tile = { x: plan.doctor.x, y: plan.doctor.y };
+    this.px = World.centerX(this.tile.x);
+    this.py = World.centerY(this.tile.y);
+    this._spawn = 1;
+    this.path = plan.toPatient;
     this.pathIndex = 0;
     this.setState("walking");
-    if (this.hooks.onLog) this.hooks.onLog(`UNIT DISPATCHED → #${em.id} ${em.type.toUpperCase()} (${path.length - 1} tiles)`);
+    if (this.hooks.onLog) {
+      this.hooks.onLog(`${plan.doctor.name} DISPATCHED → #${em.id} ${em.type.toUpperCase()} (${plan.tiles} tiles)`);
+    }
     return true;
   },
 
@@ -58,7 +73,6 @@ const Rescuer = {
     const dist = Math.hypot(dx, dy);
     const step = SPEED_TILES * TILE * dt;
 
-    // facing
     if (Math.abs(dx) > Math.abs(dy)) this.dir = dx < 0 ? "left" : "right";
     else this.dir = dy < 0 ? "up" : "down";
 
@@ -82,6 +96,8 @@ const Rescuer = {
   },
 
   update(dt) {
+    if (this._spawn > 0) this._spawn = Math.max(0, this._spawn - dt * 2.2);
+
     if (this.state === "walking") {
       this._animate(dt);
       if (this._advanceAlongPath(dt)) {
@@ -94,39 +110,83 @@ const Rescuer = {
       this._treatTimer += dt * 1000;
       if (this._treatTimer >= TREAT_MS) {
         const em = this.target;
+        // consume a supply from the responding medic
+        const used = Venue.consume(this.doctor, em.type);
         if (this.hooks.onArrive) this.hooks.onArrive(em);
-        // head back to base
-        const back = bfsPath(this.tile, World.station, World.isWalkable.bind(World), World.width, World.height);
-        if (back && back.length > 1) {
-          this.path = back;
-          this.pathIndex = 0;
-          this.setState("returning");
-          if (this.hooks.onLog) this.hooks.onLog(`#${em.id} CLEARED — unit returning to base`);
-        } else {
-          this.target = null;
-          this.setState("idle");
+        if (this.hooks.onLog) {
+          this.hooks.onLog(used
+            ? `#${em.id} STABILISED — ${this.doctor.name} used 1× ${used}`
+            : `#${em.id} STABILISED — ⚠ ${this.doctor.name} OUT OF SUPPLY`);
         }
+        // carry patient to the extraction point
+        this.path = this.plan.toExtraction;
+        this.pathIndex = 0;
+        if (this.path && this.path.length > 1) {
+          this.setState("extracting");
+          if (this.hooks.onLog) this.hooks.onLog(`CARRYING #${em.id} → ${this.plan.extraction.id} EXTRACTION`);
+        } else {
+          this._returnToPost();
+        }
+      }
+    } else if (this.state === "extracting") {
+      this._animate(dt);
+      if (this._advanceAlongPath(dt)) {
+        if (this.hooks.onLog) {
+          this.hooks.onLog(`#${this.target.id} EXTRACTED @ ${this.plan.extraction.id} — drone inbound 🚁`);
+        }
+        this._returnToPost();
       }
     } else if (this.state === "returning") {
       this._animate(dt);
       if (this._advanceAlongPath(dt)) {
         this.target = null;
+        this.plan = null;
         this.path = null;
         this.setState("idle");
-        if (this.hooks.onLog) this.hooks.onLog(`UNIT READY @ BASE`);
+        if (this.hooks.onLog) this.hooks.onLog(`${this.doctor.name} READY @ POST`);
       }
     }
   },
 
-  draw(ctx, t) {
-    // active path trail
-    if ((this.state === "walking" || this.state === "returning") && this.path) {
-      World.drawPath(ctx, this.path.slice(this.pathIndex), t);
+  _returnToPost() {
+    const back = bfsPath(this.tile, { x: this.doctor.x, y: this.doctor.y },
+      World.isWalkable.bind(World), World.width, World.height);
+    if (back && back.length > 1) {
+      this.path = back;
+      this.pathIndex = 0;
+      this.setState("returning");
+    } else {
+      this.target = null;
+      this.plan = null;
+      this.path = null;
+      this.setState("idle");
     }
+  },
+
+  draw(ctx, t) {
+    // active route trail, coloured by current leg
+    if (this.path) {
+      const remaining = this.path.slice(this.pathIndex);
+      if (this.state === "walking") World.drawPath(ctx, remaining, t, "255, 176, 0");      // amber: to patient
+      else if (this.state === "extracting") World.drawPath(ctx, remaining, t, "25, 224, 255"); // cyan: to extraction
+      else if (this.state === "returning") World.drawPath(ctx, remaining, t, "57, 255, 20");   // green: home
+    }
+
+    // spawn ring at the responding post
+    if (this._spawn > 0) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(57, 255, 20, ${this._spawn})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(this.px, this.py, (1 - this._spawn) * 22 + 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     const frames = RG_ASSETS.character[this.dir];
-    const moving = this.state === "walking" || this.state === "returning";
+    const moving = this.state === "walking" || this.state === "extracting" || this.state === "returning";
     const sprite = frames[moving ? this.frame : 0];
-    const size = TILE; // 32
+    const size = TILE;
     // shadow
     ctx.save();
     ctx.fillStyle = "rgba(0,0,0,0.3)";

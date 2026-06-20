@@ -60,6 +60,99 @@ html, body {
   100% { opacity: 1; }
 }
 
+.hidden { display: none !important; }
+
+/* ---- View tabs ---- */
+.tabs { display: flex; gap: 8px; }
+.tab {
+  font-family: inherit; font-size: 10px; letter-spacing: 1px;
+  padding: 8px 14px; cursor: pointer;
+  color: var(--green-dim); background: #0a0f08;
+  border: 2px solid var(--border); border-bottom-width: 4px;
+}
+.tab:hover { color: var(--green); }
+.tab.active { color: #04110a; background: var(--green); border-color: #0a0; }
+
+/* ---- Mobile / field radar view ---- */
+.mobile-view {
+  flex: 1; min-height: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.phone {
+  width: 360px; max-width: 92vw;
+  background: linear-gradient(160deg, #2a2f26, #14180f);
+  border: 3px solid #3a4030;
+  border-radius: 34px;
+  padding: 16px 14px 22px;
+  box-shadow: 0 0 30px rgba(0,0,0,0.6), 0 0 14px rgba(57,255,20,0.12) inset;
+}
+.phone-speaker {
+  width: 64px; height: 6px; border-radius: 3px;
+  background: #05060a; margin: 2px auto 14px;
+}
+.phone-home {
+  width: 110px; height: 5px; border-radius: 3px;
+  background: #05060a; margin: 16px auto 0;
+}
+.phone-screen {
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 18px;
+  padding: 14px 14px 16px;
+}
+.m-head {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 9px; margin-bottom: 12px;
+}
+.m-title { color: var(--green); letter-spacing: 1px; }
+.m-title b { color: var(--amber); }
+.m-medic { color: var(--cyan); }
+
+/* the Dragon-Radar device */
+.radar-bezel {
+  position: relative;
+  width: 280px; height: 280px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #fdfdfd, #c4cbcf 55%, #8b9296 78%, #5c6266);
+  padding: 12px;
+  box-shadow: 0 6px 14px rgba(0,0,0,0.55), 0 0 0 2px #6f767a inset;
+}
+.radar-top {
+  position: absolute; top: -16px; left: 50%; transform: translateX(-50%);
+  width: 34px; height: 22px;
+  background: linear-gradient(#eaeef0, #aab0b3);
+  border-radius: 8px 8px 4px 4px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+.radar-holder {
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 3px #3a4030, 0 0 18px rgba(57,255,20,0.25) inset;
+}
+.radar-holder canvas {
+  display: block; width: 100%; height: 100%;
+  image-rendering: auto;
+}
+
+.m-alert {
+  margin: 14px 0 10px;
+  text-align: center; font-size: 10px; letter-spacing: 1px;
+  padding: 8px; border: 2px solid var(--border);
+  color: var(--green);
+}
+.m-alert.detected { color: #fff; background: var(--amber); border-color: #fff; animation: blink 1s infinite steps(2); }
+.m-alert.enroute { color: #fff; background: var(--red); border-color: #fff; box-shadow: 0 0 12px var(--red); }
+.m-info { display: flex; flex-direction: column; gap: 6px; font-size: 10px; }
+.m-row { display: flex; justify-content: space-between; }
+.m-row > span:first-child { color: var(--green-dim); }
+.m-row > span:last-child { color: var(--green); }
+.m-foot {
+  margin-top: 12px; text-align: center;
+  font-size: 8px; color: var(--green-dim); letter-spacing: 1px;
+}
+
 /* ---- Top bar ---- */
 .topbar {
   display: flex;
@@ -86,6 +179,26 @@ html, body {
   box-shadow: 0 0 8px var(--red);
   animation: blink 1s infinite steps(2);
 }
+.status .dot.off {
+  background: var(--green-dim);
+  box-shadow: none;
+  animation: none;
+}
+.replay-btn {
+  font-family: inherit;
+  font-size: 9px;
+  margin-left: 10px;
+  padding: 6px 10px;
+  cursor: pointer;
+  color: #000;
+  background: var(--amber);
+  border: 2px solid #7a5400;
+  border-bottom-width: 4px;
+  letter-spacing: 1px;
+}
+.replay-btn:hover { background: #ffc63a; }
+.replay-btn:active { border-bottom-width: 2px; transform: translateY(2px); }
+.replay-btn.hidden { display: none; }
 @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.2; } 100% { opacity: 1; } }
 
 /* ---- Layout ---- */
@@ -220,3 +333,158 @@ button.rescue-btn:disabled {
 
 .log::-webkit-scrollbar { width: 8px; }
 .log::-webkit-scrollbar-thumb { background: var(--border); }
+
+/* ---- Low-stock warning bar ---- */
+.stock-warning {
+  border: 3px solid #fff;
+  background: var(--red);
+  color: #fff;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-align: center;
+  box-shadow: 0 0 16px var(--red);
+  animation: blink 1.1s infinite steps(2);
+}
+.stock-warning.hidden { display: none; }
+
+/* ---- Map legend ---- */
+.legend {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  max-width: 95%;
+  padding: 6px 8px;
+  background: rgba(5, 8, 5, 0.78);
+  border: 2px solid var(--border);
+  font-size: 7px;
+  line-height: 1.4;
+  color: var(--green-dim);
+  letter-spacing: 0.5px;
+  z-index: 9;
+}
+.legend span { display: flex; align-items: center; gap: 5px; }
+.legend i {
+  width: 10px; height: 10px; display: inline-block; flex-shrink: 0;
+}
+.legend .sw-medic { background: #f5f5f5; box-shadow: inset 0 0 0 2px #d23b3b; }
+.legend .sw-lz { border: 2px dashed var(--cyan); }
+.legend .sw-nofly { background: rgba(255, 46, 63, 0.25); border: 1px solid var(--red); }
+.legend .sw-air { border: 2px dashed var(--cyan); opacity: 0.6; }
+.legend .sw-scan { background: rgba(57, 255, 20, 0.35); border: 1px solid var(--green); }
+.legend .sw-drone { background: #cfd6dd; box-shadow: inset 0 0 0 1px var(--cyan); }
+.legend .sw-p1 { height: 4px; background: var(--amber); }
+.legend .sw-p2 { height: 4px; background: var(--cyan); }
+
+/* ---- Drone fleet panel ---- */
+.drones { list-style: none; margin: 0; padding: 0; }
+.drone-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  border: 2px solid var(--border);
+  padding: 6px 7px;
+  margin-bottom: 6px;
+  font-size: 9px;
+}
+.drone-row .drone-id { color: var(--cyan); }
+.drone-row .drone-state { color: var(--green-dim); text-align: right; }
+.drone-row.active { border-color: var(--cyan); }
+.drone-row.active .drone-state { color: var(--cyan); }
+.log li .drone { color: var(--cyan); }
+.log li .warn { color: var(--amber); }
+
+/* ---- Right rail ---- */
+.hud.rail { width: 300px; }
+
+/* shared risk colours */
+.safe { color: var(--green); }
+.watch { color: var(--amber); }
+.danger { color: var(--red); }
+
+/* ---- Crowd density ---- */
+.dgrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  margin-bottom: 9px;
+}
+.dcell { height: 16px; border: 1px solid var(--border); }
+.dcell.safe { background: rgba(57, 255, 20, 0.22); }
+.dcell.watch { background: rgba(255, 176, 0, 0.4); }
+.dcell.danger { background: rgba(255, 46, 63, 0.6); animation: blink 1.1s infinite steps(2); }
+.zones { display: flex; flex-direction: column; gap: 5px; font-size: 8px; }
+.zrow { display: flex; align-items: center; gap: 6px; }
+.zrow > span:first-child { width: 60px; color: var(--green-dim); }
+.zrow .bar { flex: 1; height: 7px; background: #0a0f08; border: 1px solid var(--border); }
+.zrow .bar i { display: block; height: 100%; }
+.zrow .bar i.safe { background: var(--green); }
+.zrow .bar i.watch { background: var(--amber); }
+.zrow .bar i.danger { background: var(--red); }
+.zrow .zr { width: 42px; text-align: right; }
+.peak { margin-top: 9px; font-size: 8px; color: var(--green-dim); text-align: center; letter-spacing: 1px; }
+
+/* ---- Flight conditions ---- */
+.weather { display: flex; flex-direction: column; gap: 6px; font-size: 9px; }
+.wrow { display: flex; justify-content: space-between; align-items: center; }
+.wrow > span:first-child { color: var(--green-dim); }
+.wrow.ops { border-top: 1px dotted var(--border); padding-top: 7px; margin-top: 2px; }
+.ops-badge { letter-spacing: 1px; }
+.ops-badge.danger { animation: blink 1.1s infinite steps(2); }
+
+/* ---- CV camera (single, switchable, Game Boy Camera look) ---- */
+.cvcam { display: flex; flex-direction: column; gap: 8px; }
+.cam-tabs { display: flex; gap: 6px; }
+.cam-tab {
+  flex: 1; font-family: inherit; font-size: 9px; padding: 6px 0;
+  cursor: pointer; color: var(--green-dim);
+  background: #0a0f08; border: 2px solid var(--border);
+}
+.cam-tab:hover { color: var(--green); }
+.cam-tab.active { color: #04110a; background: var(--cyan); border-color: var(--cyan); }
+.cam-screen {
+  border: 3px solid #1a2410; background: #9bbc0f; padding: 4px;
+  box-shadow: 0 0 10px rgba(139, 172, 15, 0.25) inset;
+}
+.cam-feed {
+  display: block; width: 100%; height: auto;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+}
+.cam-meta {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 8px; color: var(--green-dim);
+}
+.cam-meta .batt.safe { color: var(--green); }
+.cam-meta .batt.watch { color: var(--amber); }
+.cam-meta .batt.danger { color: var(--red); }
+
+/* ---- Alert itinerary line ---- */
+.alert-route { color: var(--cyan); font-size: 9px; margin-top: 4px; }
+.alert-route .dim, .dim { color: var(--green-dim); }
+
+/* ---- Field medics panel ---- */
+.medics { list-style: none; margin: 0; padding: 0; }
+.medics li {
+  border: 2px solid var(--border);
+  padding: 6px 7px;
+  margin-bottom: 7px;
+  font-size: 9px;
+}
+.medic-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.medic-name { color: #fff; }
+.medic-loc { color: var(--green-dim); font-size: 8px; }
+.medic-stock { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.pip {
+  font-size: 8px;
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  color: var(--green);
+}
+.pip.ok { color: var(--green); }
+.pip.low { color: var(--amber); border-color: var(--amber); }
+.pip.out {
+  color: #fff; background: var(--red); border-color: #fff;
+  animation: blink 1.1s infinite steps(2);
+}

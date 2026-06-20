@@ -43,15 +43,15 @@ const World = {
   },
 
   // Draw a glowing trail over the given path of {x,y} tiles.
-  drawPath(ctx, path, t) {
+  drawPath(ctx, path, t, rgb = "57, 255, 20") {
     if (!path || path.length < 2) return;
     ctx.save();
     const pulse = 0.45 + 0.25 * Math.sin(t / 150);
-    ctx.strokeStyle = `rgba(57, 255, 20, ${pulse})`;
+    ctx.strokeStyle = `rgba(${rgb}, ${pulse})`;
     ctx.lineWidth = 6;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.shadowColor = "#39ff14";
+    ctx.shadowColor = `rgb(${rgb})`;
     ctx.shadowBlur = 12;
     ctx.beginPath();
     ctx.moveTo(this.centerX(path[0].x), this.centerY(path[0].y));

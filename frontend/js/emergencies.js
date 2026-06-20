@@ -1,18 +1,33 @@
 /* Live emergencies: SSE client, marker rendering, and HUD alert list. */
 
+const MAX_EVENTS = 3;    // cap the local simulation to a fixed number of events
+
 const Emergencies = {
   active: new Map(),     // id -> { id, x, y, type, severity, ts, bornAt }
   onNew: null,           // callback(emergency) set by main
   _now: 0,
+  _received: 0,
+  _es: null,
 
   connect() {
     const es = new EventSource("/events");
+    this._es = es;
+    if (window.Game) Game.setFeedState(true);
     es.addEventListener("emergency", (e) => {
+      if (this._received >= MAX_EVENTS) return; // ignore extras past the cap
+      this._received += 1;
       const em = JSON.parse(e.data);
       em.bornAt = this._now;
       this.active.set(em.id, em);
       this.renderHUD();
       if (this.onNew) this.onNew(em);
+      if (this._received >= MAX_EVENTS) {
+        es.close(); // stop the simulation after the cap
+        if (window.Game) {
+          Game.logEvent(`SIMULATION COMPLETE — ${MAX_EVENTS} CV events handled. Press REPLAY to re-run.`);
+          Game.setFeedState(false);
+        }
+      }
     });
     es.onerror = () => {
       // EventSource auto-reconnects; nothing to do.
@@ -26,9 +41,24 @@ const Emergencies = {
     this.renderHUD();
   },
 
+  // Plan (and cache) the most-efficient itinerary for an emergency.
+  planFor(em) {
+    if (!em._plan) em._plan = Venue.planItinerary({ x: em.x, y: em.y });
+    return em._plan;
+  },
+
   draw(ctx, t) {
     this._now = t;
     const icons = RG_ASSETS.icons;
+
+    // planned itineraries: medic -> patient -> extraction, shown for every
+    // active emergency. The one currently being rescued is drawn by Rescuer.
+    const activeId = window.Rescuer && Rescuer.target ? Rescuer.target.id : null;
+    for (const em of this.active.values()) {
+      if (em.id === activeId) continue;
+      Venue.drawItinerary(ctx, this.planFor(em), t, true);
+    }
+
     for (const em of this.active.values()) {
       const cx = World.centerX(em.x);
       const cy = World.centerY(em.y);
@@ -75,17 +105,24 @@ const Emergencies = {
     for (const em of items) {
       const li = document.createElement("li");
       const sevClass = `sev-${em.severity}`;
+      const plan = this.planFor(em);
+      const route = plan
+        ? `<div class="alert-route">${plan.doctor.name} → ▣ → ${plan.extraction.id} <span class="dim">(${plan.tiles}t)</span></div>`
+        : `<div class="alert-route dim">no route</div>`;
       li.innerHTML = `
         <div class="alert-row">
           <span class="alert-type">#${em.id} ${em.type.toUpperCase()}</span>
           <span class="${sevClass}">SEV ${em.severity}</span>
         </div>
         <div class="alert-coords">@ X${em.x} Y${em.y}</div>
+        ${route}
       `;
       const btn = document.createElement("button");
       btn.className = "rescue-btn";
-      btn.textContent = busy ? "UNIT BUSY" : "▶ START RESCUE";
-      btn.disabled = busy;
+      const active = window.Rescuer && Rescuer.target && Rescuer.target.id === em.id;
+      const queued = window.Game && Game.rescueQueue && Game.rescueQueue.includes(em.id);
+      btn.textContent = active ? "▶ RESCUING…" : queued ? "QUEUED" : busy ? "UNIT BUSY" : "▶ START RESCUE";
+      btn.disabled = active || queued || busy;
       btn.onclick = () => window.Game.requestRescue(em.id);
       li.appendChild(btn);
       list.appendChild(li);
