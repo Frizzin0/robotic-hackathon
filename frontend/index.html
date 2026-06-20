@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RESCUEGRID</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="crt">
+    <header class="topbar">
+      <h1 class="logo">&#9608; RESCUE<span>GRID</span> &#9608;</h1>
+      <div class="status">
+        <span class="dot"></span> LIVE FEED
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="stage">
+        <canvas id="game" width="800" height="576"></canvas>
+        <div id="banner" class="banner hidden">&#9888; INCOMING EMERGENCY</div>
+        <div id="loading" class="loading">BOOTING RESCUEGRID&hellip;</div>
+      </section>
+
+      <aside class="hud">
+        <div class="panel">
+          <h2>&#9762; ACTIVE ALERTS</h2>
+          <ul id="alerts" class="alerts">
+            <li class="empty">&mdash; no active alerts &mdash;</li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <h2>&#9656; UNIT STATUS</h2>
+          <div id="unit-status" class="unit-status">STANDBY @ BASE</div>
+        </div>
+
+        <div class="panel grow">
+          <h2>&#9636; EVENT LOG</h2>
+          <ul id="log" class="log"></ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="js/assets.js"></script>
+  <script src="js/pathfinding.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/emergencies.js"></script>
+  <script src="js/rescue.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
